@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GlowPlay - Web Player</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <!-- ================= 1. AUTHENTICATION CONTAINER ================= -->
+  <div class="auth-container" id="auth-container">
+    <div class="auth-card glass-panel">
+      <div class="logo-container" style="justify-content: center; margin-bottom: 25px;">
+        <div class="logo-icon"><i class="fa-solid fa-play"></i></div>
+        <div class="logo-text">Glow<span>Play</span></div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" id="tab-login-btn">Sign In</button>
+        <button class="auth-tab-btn" id="tab-register-btn">Register</button>
+      </div>
+      <form class="auth-form active" id="form-login">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-input" id="login-email" placeholder="email@example.com" required autocomplete="username">
+        </div>
+        <div class="form-group" style="margin-bottom: 10px;">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-input" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <div class="auth-error-msg" id="login-error"></div>
+        <button type="submit" class="btn-primary auth-submit-btn" id="btn-submit-login">Sign In</button>
+        <div class="auth-hint">Or log in as a <a href="#" id="auth-guest-link">Guest User</a></div>
+      </form>
+      <form class="auth-form" id="form-register">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" class="form-input" id="register-username" placeholder="cyber_listener" required autocomplete="nickname">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-input" id="register-email" placeholder="listener@glowplay.com" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-input" id="register-password" placeholder="Min. 6 characters" required autocomplete="new-password">
+        </div>
+        <div class="form-group" style="margin-bottom: 10px;">
+          <label class="form-label">Confirm Password</label>
+          <input type="password" class="form-input" id="register-confirm-password" placeholder="••••••••" required autocomplete="new-password">
+        </div>
+        <div class="auth-error-msg" id="register-error"></div>
+        <button type="submit" class="btn-primary auth-submit-btn" id="btn-submit-register">Create Account</button>
+      </form>
+    </div>
+  </div>
+  <!-- ================= 2. MAIN APPLICATION CONTAINER ================= -->
+  <div class="app-container" id="main-app-container" style="display: none;">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar glass-panel">
+      <!-- Logo -->
+      <div class="logo-container">
+        <div class="logo-icon" style="background: #1db954; box-shadow: 0 0 15px rgba(29, 185, 84, 0.45);"><i class="fa-solid fa-play"></i></div>
+        <div class="logo-text">Glow<span>Play</span></div>
+      </div>
+      <!-- Logged-in User Profile Widget -->
+      <div class="user-profile-widget" id="user-profile-widget">
+        <div class="user-avatar" id="sidebar-avatar" style="background-image: url('https://api.dicebear.com/7.x/bottts/svg?seed=GlowUser'); border-color: #1db954; box-shadow: 0 0 8px rgba(29, 185, 84, 0.45);"></div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-username">Username</div>
+          <div class="user-role" id="sidebar-role">Premium Listener</div>
+        </div>
+        <div class="user-menu-trigger" id="profile-menu-trigger" title="User Options">
+          <i class="fa-solid fa-ellipsis-vertical"></i>
+          <div class="profile-dropdown" id="profile-dropdown">
+            <div class="dropdown-item" id="menu-view-profile"><i class="fa-solid fa-user"></i> Profile / Settings</div>
+            <div class="dropdown-item" id="menu-logout" style="color: var(--accent);"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-section" style="margin-top: 15px;">
+        <div class="section-title">Discover</div>
+        <ul class="nav-list">
+          <li class="nav-item active" id="nav-home" data-view="home">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+          </li>
+          <li class="nav-item" id="nav-favorites" data-view="favorites">
+            <i class="fa-solid fa-heart"></i>
+            <span>Favorites</span>
+          </li>
+          <li class="nav-item" id="nav-recent" data-view="recent">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Recently Played</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="menu-section" style="flex-grow: 1; display: flex; flex-direction: column; overflow: hidden;">
+        <div class="section-title">Playlists</div>
+        <div class="playlist-scroll" id="playlists-list">
+          <!-- Playlists loaded here -->
+        </div>
+
+        <button class="add-playlist-btn" id="btn-new-playlist" style="border-color: rgba(29, 185, 84, 0.25);">
+          <i class="fa-solid fa-plus" style="color: #1db954;"></i>
+          <span>Create Playlist</span>
+        </button>
+      </div>
+    </aside>
+    <!-- MAIN DECK CONTENT -->
+    <main class="main-content">
+      <!-- Search and filters -->
+      <div class="header-actions">
+        <!-- Top filter chips -->
+        <div class="categories-filter" id="genre-filters" style="margin-bottom: 0;">
+          <div class="category-chip active" data-genre="all">All</div>
+          <div class="category-chip" data-genre="music">Music</div>
+          <div class="category-chip" data-genre="video">Video</div>
+        </div>
+        <div class="search-box" style="max-width: 300px;">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" class="search-input" id="global-search" placeholder="Search songs..." style="padding: 10px 12px 10px 38px; border-radius: 20px;">
+        </div>
+      </div>
+      <!-- Recents Card Grid Section (Spotify Home style) -->
+      <div class="recents-section-container" id="home-recents-section">
+        <div class="recents-section-header">
+          <h2>Recents</h2>
+          <span class="show-all-link" id="recents-show-all">Show all</span>
+        </div>
+        <div class="recents-cards-grid" id="recents-cards-list">
+          <!-- 6 Square dynamic cards rendered here -->
+        </div>
+      </div>
+      <!-- Popular Radio Section -->
+      <div class="recents-section-container" id="home-radio-section" style="margin-top: 30px;">
+        <div class="recents-section-header">
+          <h2>Popular radio</h2>
+          <span class="show-all-link">Show all</span>
+        </div>
+        <div class="popular-radio-grid">
+
+          <!-- Card 1: Arijit Singh Radio -->
+          <div class="radio-card card-arijit" data-artist="Arijit Singh">
+            <div class="radio-card-header">
+              <i class="fa-brands fa-spotify spotify-radio-logo"></i>
+              <span class="radio-tag">RADIO</span>
+            </div>
+            <div class="radio-circle-container">
+              <div class="radio-circle-back radio-circle-left"></div>
+              <div class="radio-circle-back radio-circle-right"></div>
+              <div class="radio-circle-main" style="background-image: url('assets/images/lofi.png');"></div>
+            </div>
+            <div class="radio-card-body">
+              <div class="radio-card-title">Arijit Singh</div>
+              <div class="radio-card-desc">With Arijit Singh, Shreya Ghoshal, and more</div>
+            </div>
+            <button class="radio-play-btn"><i class="fa-solid fa-play"></i></button>
+          </div>
+          <!-- Card 2: Shubh Radio -->
+          <div class="radio-card card-shubh" data-artist="Shubh">
+            <div class="radio-card-header">
+              <i class="fa-brands fa-spotify spotify-radio-logo"></i>
+              <span class="radio-tag">RADIO</span>
+            </div>
+            <div class="radio-circle-container">
+              <div class="radio-circle-back radio-circle-left"></div>
+              <div class="radio-circle-back radio-circle-right"></div>
+              <div class="radio-circle-main" style="background-image: url('assets/images/cyberpunk.png');"></div>
+            </div>
+            <div class="radio-card-body">
+              <div class="radio-card-title">Shubh</div>
+              <div class="radio-card-desc">With Shubh, Diljit Dosanjh, and more Vibes</div>
+            </div>
+            <button class="radio-play-btn"><i class="fa-solid fa-play"></i></button>
+          </div>
+          <!-- Card 3: Talwiinder Radio -->
+          <div class="radio-card card-talwiinder" data-artist="Talwiinder">
+            <div class="radio-card-header">
+              <i class="fa-brands fa-spotify spotify-radio-logo"></i>
+              <span class="radio-tag">RADIO</span>
+            </div>
+            <div class="radio-circle-container">
+              <div class="radio-circle-back radio-circle-left"></div>
+              <div class="radio-circle-back radio-circle-right"></div>
+              <div class="radio-circle-main" style="background-image: url('assets/images/synthwave.png');"></div>
+            </div>
+            <div class="radio-card-body">
+              <div class="radio-card-title">Talwiinder</div>
+              <div class="radio-card-desc">With Talwiinder, Karan Aujla, and more</div>
+            </div>
+            <button class="radio-play-btn"><i class="fa-solid fa-play"></i></button>
+          </div>
+          <!-- Card 4: Diljit Dosanjh Radio -->
+          <div class="radio-card card-diljit" data-artist="Diljit Dosanjh">
+            <div class="radio-card-header">
+              <i class="fa-brands fa-spotify spotify-radio-logo"></i>
+              <span class="radio-tag">RADIO</span>
+            </div>
+            <div class="radio-circle-container">
+              <div class="radio-circle-back radio-circle-left"></div>
+              <div class="radio-circle-back radio-circle-right"></div>
+              <div class="radio-circle-main" style="background-image: url('assets/images/default.png');"></div>
+            </div>
+            <div class="radio-card-body">
+              <div class="radio-card-title">Diljit Dosanjh</div>
+              <div class="radio-card-desc">With Diljit Dosanjh, Shubh, and more Punjabi Hits</div>
+            </div>
+            <button class="radio-play-btn"><i class="fa-solid fa-play"></i></button>
+          </div>
+          <!-- Card 5: Atif Aslam Radio -->
+          <div class="radio-card card-arijit" data-artist="Atif Aslam" style="background-color: #f15c5c;">
+            <div class="radio-card-header">
+              <i class="fa-brands fa-spotify spotify-radio-logo"></i>
+              <span class="radio-tag">RADIO</span>
+            </div>
+            <div class="radio-circle-container">
+              <div class="radio-circle-back radio-circle-left"></div>
+              <div class="radio-circle-back radio-circle-right"></div>
+              <div class="radio-circle-main" style="background-image: url('assets/images/tereliye.png');"></div>
+            </div>
+            <div class="radio-card-body">
+              <div class="radio-card-title">Atif Aslam</div>
+              <div class="radio-card-desc">With Atif Aslam, Arijit Singh, and Romantics</div>
+            </div>
+            <button class="radio-play-btn"><i class="fa-solid fa-play"></i></button>
+          </div>
+          <!-- Card 6: Karan Aujla Radio -->
+          <div class="radio-card card-talwiinder" data-artist="Karan Aujla" style="background-color: #bb6cd9;">
+            <div class="radio-card-header">
+              <i class="fa-brands fa-spotify spotify-radio-logo"></i>
+              <span class="radio-tag">RADIO</span>
+            </div>
+            <div class="radio-circle-container">
+              <div class="radio-circle-back radio-circle-left"></div>
+              <div class="radio-circle-back radio-circle-right"></div>
+              <div class="radio-circle-main" style="background-image: url('assets/images/ambient.png');"></div>
+            </div>
+            <div class="radio-card-body">
+              <div class="radio-card-title">Karan Aujla</div>
+              <div class="radio-card-desc">With Karan Aujla, Shubh, and Punjabi Hip Hop</div>
+            </div>
+            <button class="radio-play-btn"><i class="fa-solid fa-play"></i></button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Song Table / All Explorer -->
+      <div class="section-header" style="margin-top: 25px;">
+        <h3 id="current-view-title">All Songs</h3>
+      </div>
+
+      <div class="song-row" style="background: transparent; border: none; margin-bottom: 5px; cursor: default; pointer-events: none; padding: 0 16px;">
+        <div class="song-number" style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">#</div>
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Title</div>
+        <div class="song-album-col" style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Album</div>
+        <div class="song-genre-col" style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Genre</div>
+        <div class="song-duration-col" style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; padding-right: 25px;">Duration</div>
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; text-align: right;">Actions</div>
+      </div>
+
+      <div class="songs-container" id="songs-list">
+        <!-- Renders dynamically -->
+      </div>
+    </main>
+    <!-- RIGHT PANEL (NOW PLAYING) -->
+    <aside class="panel-right glass-panel" style="background: #121212; border-left: 1px solid rgba(255,255,255,0.05);">
+      <div class="panel-header-spotify">
+        <div class="panel-title-spotify" id="nowplaying-header-title">Tere Liye</div>
+        <button class="panel-close-spotify" title="Hide Now Playing view"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Rotating Disc Details -->
+      <div class="now-playing-card-spotify">
+        <div class="now-playing-art-container-spotify">
+          <div class="now-playing-art-spotify" id="nowplaying-art" style="background-image: url('assets/images/tereliye.png');"></div>
+        </div>
+        <div class="now-playing-details-spotify">
+          <div class="now-playing-meta-left">
+            <div class="now-playing-title-spotify" id="nowplaying-title">Tere Liye</div>
+            <div class="now-playing-artist-spotify" id="nowplaying-artist">Atif Aslam, Shreya Ghoshal</div>
+          </div>
+          <div class="now-playing-actions-right">
+            <button class="nowplaying-action-btn" id="nowplaying-share-btn" title="Share track"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+            <button class="nowplaying-action-btn" id="nowplaying-fav-btn" title="Add to favorites"><i class="fa-regular fa-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <!-- About the Artist Card -->
+      <div class="about-artist-card" id="artist-card-box">
+        <div class="about-artist-bg" id="artist-card-bg" style="background-image: url('assets/images/tereliye.png');"></div>
+        <div class="about-artist-overlay"></div>
+        <div class="about-artist-header">About the artist</div>
+        <div class="about-artist-content">
+          <div class="about-artist-name" id="artist-card-name">Atif Aslam</div>
+          <div class="about-artist-bio" id="artist-card-bio">Atif Aslam is a world-renowned Pakistani playback singer, songwriter, and actor. Famous for his powerful vocal belting technique...</div>
+        </div>
+      </div>
+
+      <!-- Canvas Visualizer -->
+      <div class="visualizer-container" style="background: #181818; margin-top: 15px; border-color: rgba(255,255,255,0.03);">
+        <div class="visualizer-header">
+          <span class="visualizer-title">Audio Spectrum</span>
+          <select class="visualizer-select" id="visualizer-mode">
+            <option value="wave">Waveform</option>
+            <option value="bars">Frequencies</option>
+            <option value="circle">Energy Circle</option>
+          </select>
+        </div>
+        <canvas class="visualizer-canvas" id="visualizer-canvas" width="280" height="90"></canvas>
+      </div>
+
+      <!-- Play Queue -->
+      <div class="queue-container" style="margin-top: 15px;">
+        <div class="queue-header">
+          <span class="queue-title">Up Next</span>
+          <button class="clear-queue-btn" id="btn-clear-queue">Clear</button>
+        </div>
+        <div class="queue-scroll" id="queue-list">
+          <!-- Queue items -->
+        </div>
+      </div>
+    </aside>
+    <!-- BOTTOM CONTROL BAR -->
+    <footer class="player-bar" style="background: #000; border-top: 1px solid #181818; height: 90px;">
+      <!-- Left Info -->
+      <div class="player-left">
+        <div class="player-thumb" id="player-thumb" style="background-image: url('assets/images/tereliye.png'); border-radius: 4px;"></div>
+        <div class="player-meta">
+          <div class="player-title" id="player-title">Tere Liye</div>
+          <div class="player-artist" id="player-artist">Atif Aslam, Shreya Ghoshal</div>
+        </div>
+        <button class="player-fav-btn" id="player-fav-btn" title="Add to Favorites" style="color: #b3b3b3;">
+          <i class="fa-regular fa-plus" style="font-size: 16px;"></i>
+        </button>
+        <button class="player-fav-btn" id="player-download-btn" title="Download Song" style="margin-left: 8px; color: #b3b3b3;">
+          <i class="fa-solid fa-download"></i>
+        </button>
+      </div>
+
+      <!-- Player Controls -->
+      <div class="player-center">
+        <div class="control-buttons">
+          <button class="control-btn" id="player-btn-shuffle" title="Shuffle" style="color: #b3b3b3;">
+            <i class="fa-solid fa-shuffle"></i>
+          </button>
+          <button class="control-btn" id="player-btn-prev" title="Previous" style="color: #b3b3b3;">
+            <i class="fa-solid fa-backward-step"></i>
+          </button>
+          <button class="control-btn btn-play-pause" id="player-btn-play" title="Play/Pause" style="background: #fff; color: #000; width: 36px; height: 36px; box-shadow: none;">
+            <i class="fa-solid fa-play" id="play-icon" style="font-size: 14px;"></i>
+          </button>
+          <button class="control-btn" id="player-btn-next" title="Next" style="color: #b3b3b3;">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+          <button class="control-btn" id="player-btn-repeat" title="Repeat Mode" style="color: #b3b3b3;">
+            <i class="fa-solid fa-repeat"></i>
+          </button>
+        </div>
+
+        <!-- Scrubber Progress -->
+        <div class="progress-bar-container">
+          <span class="time-display" id="time-current">2:16</span>
+          <div class="slider-container" id="progress-slider">
+            <div class="slider-track" style="background: #4d4d4d; height: 4px;">
+              <div class="slider-fill" id="progress-fill" style="background: #fff; width: 50%;"></div>
+            </div>
+            <div class="slider-handle" id="progress-handle" style="background: #fff; width: 10px; height: 10px;"></div>
+          </div>
+          <span class="time-display" id="time-duration">4:39</span>
+        </div>
+      </div>
+
+      <!-- Volume Controller / Right Buttons -->
+      <div class="player-right" style="gap: 16px;">
+        <button class="control-btn" title="Lyrics" style="color: #b3b3b3; font-size: 14px;"><i class="fa-solid fa-microphone"></i></button>
+        <button class="control-btn" id="player-btn-queue-toggle" title="Queue" style="color: #b3b3b3; font-size: 14px;"><i class="fa-solid fa-bars"></i></button>
+        <button class="control-btn" title="Connect to device" style="color: #b3b3b3; font-size: 14px;"><i class="fa-solid fa-laptop-code"></i></button>
+
+        <div class="volume-container" style="width: 100px;">
+          <button class="volume-btn" id="volume-icon-btn" title="Mute/Unmute" style="color: #b3b3b3;">
+            <i class="fa-solid fa-volume-high" id="volume-icon"></i>
+          </button>
+          <div class="volume-slider-container" id="volume-slider">
+            <div class="volume-track" style="background: #4d4d4d;">
+              <div class="volume-fill" id="volume-fill" style="background: #fff;"></div>
+            </div>
+            <div class="volume-handle" id="volume-handle" style="background: #fff; width: 8px; height: 8px;"></div>
+          </div>
+        </div>
+
+        <button class="control-btn" title="Picture in Picture" style="color: #b3b3b3; font-size: 14px;"><i class="fa-solid fa-square-poll-horizontal"></i></button>
+        <button class="control-btn" title="Full screen" style="color: #b3b3b3; font-size: 14px;"><i class="fa-solid fa-expand"></i></button>
+      </div>
+    </footer>
+
+  </div>
+  <!-- MODALS -->
+  <!-- A. Create Playlist -->
+  <div class="modal-overlay" id="modal-playlist-create">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h4 class="modal-title">Create New Playlist</h4>
+        <button class="modal-close-btn" data-modal="modal-playlist-create"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Playlist Name</label>
+        <input type="text" class="form-input" id="playlist-name-input" placeholder="Summer Anthems..." autocomplete="off">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" data-modal="modal-playlist-create">Cancel</button>
+        <button class="btn-primary" id="btn-playlist-create-save" style="padding: 10px 24px; border-radius: 20px; background: #1db954; color: #fff;">Create</button>
+      </div>
+    </div>
+  </div>
+  <!-- B. Add Song to Playlist -->
+  <div class="modal-overlay" id="modal-playlist-add-song">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h4 class="modal-title">Add Song to Playlist</h4>
+        <button class="modal-close-btn" data-modal="modal-playlist-add-song"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-list-scroll" id="modal-playlist-list">
+        <!-- Loaded dynamically -->
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" data-modal="modal-playlist-add-song">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <!-- C. User Profile & Settings Modal -->
+  <div class="modal-overlay" id="modal-user-settings">
+    <div class="modal-container" style="width: 500px; max-width: 90vw;">
+      <div class="modal-header">
+        <h4 class="modal-title" style="font-family:'Outfit'; font-size:20px;"><i class="fa-solid fa-user-gear text-secondary" style="color:#1db954;"></i> Profile & Settings</h4>
+        <button class="modal-close-btn" data-modal="modal-user-settings"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="settings-layout">
+        <div class="form-group">
+          <label class="form-label">Select Profile Character</label>
+          <div class="avatar-choices" id="avatar-choices-list">
+            <!-- Avatars dynamically populated -->
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" class="form-input" id="settings-username" placeholder="Username">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Change Password</label>
+          <input type="password" class="form-input" id="settings-password" placeholder="New Password (leave blank to keep current)">
+        </div>
+        <div class="listener-stats-card">
+          <div class="stat-item">
+            <div class="stat-value" id="stat-playlists-count" style="color: #1db954;">0</div>
+            <div class="stat-label">Playlists</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stat-favorites-count" style="color: #1db954;">0</div>
+            <div class="stat-label">Favorites</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stat-recent-count" style="color: #1db954;">0</div>
+            <div class="stat-label">Recent Plays</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 25px;">
+        <button class="btn-secondary" data-modal="modal-user-settings">Close</button>
+        <button class="btn-primary" id="btn-save-settings" style="padding: 10px 24px; border-radius: 20px; background: #1db954; color: #fff;">Save Profile</button>
+      </div>
+    </div>
+  </div>
+  <!-- FLOATING TOAST NOTIFICATION CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+  <!-- JS SCRIPTS -->
+  <script src="songs-data.js"></script>
+  <script src="audio-synthesizer.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
